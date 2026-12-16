@@ -97,6 +97,15 @@ pub enum Target {
     /// (`larp_gpu::overlay::advisor::Mode`): 0 off, 1 auto (problems only,
     /// default), 2 always.
     PerfAlerts,
+    /// One of the controller's options ([`ControllerOption`]): 0 off, 1 on
+    /// where it does not say otherwise.
+    Controller(ControllerOption),
+    /// The F10 menu's look: 0 the classic panel, 1 the new look.
+    MenuStyle,
+    /// How much of the game shows through the new look's background.
+    MenuTransparency,
+    /// The scale of the new look's text.
+    MenuText,
 }
 
 impl Target {
@@ -121,7 +130,16 @@ impl Target {
             Target::TextureDetail => Some("full"),
             Target::FirstPerson => Some("off"),
             Target::FirstPersonFov => Some("game"),
-            Target::ScreenEffect(_) => Some("on"),
+            Target::MenuStyle => Some("new"),
+            Target::MenuTransparency => Some("0%"),
+            Target::MenuText => Some("small"),
+            Target::Controller(ControllerOption::Connection) => Some("your file"),
+            Target::Controller(ControllerOption::BluetoothHaptics) => Some("your file"),
+            Target::Controller(ControllerOption::Touchpad) => Some("off"),
+            Target::Controller(ControllerOption::TouchInvert | ControllerOption::LimiterBrakes | ControllerOption::StrongerSide) => Some("off"),
+            Target::Controller(ControllerOption::LimiterSpeed) => Some("100%"),
+            Target::Controller(ControllerOption::TouchSpeed) => Some("5"),
+            Target::ScreenEffect(_) | Target::Controller(_) => Some("on"),
             Target::DisplayMode => Some("borderless"),
             Target::Hdr => Some("off"),
             Target::HdrPaperWhite => Some("150"),
@@ -159,9 +177,53 @@ impl Target {
             | Target::TrafficDensity
             | Target::PanelScale
             | Target::RainFix
-            | Target::PerfAlerts => false,
+            | Target::PerfAlerts
+            | Target::Controller(_)
+            | Target::MenuStyle
+            | Target::MenuTransparency
+            | Target::MenuText => false,
         }
     }
+}
+
+/// An option of the PS5 build's menus for its controller, which the Xbox
+/// build has not ([`Target::Controller`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ControllerOption {
+    /// Cars keep to the road's speed while R2 rests at its resistance point.
+    SpeedLimiter,
+    /// The light bar shows the title's colours (police pursuit).
+    LightBar,
+    /// Phone, calls, GPS and police radio play on the controller's speaker.
+    Speaker,
+    /// The police radio among them.
+    CopScanner,
+    /// How the pad's haptics and speaker reach it: 0 the cable while it is
+    /// in, 1 Bluetooth, 2 the cable alone.
+    Connection,
+    /// How strong the haptics are over Bluetooth: 1 is 100%.
+    BluetoothHaptics,
+    /// What fingers on the touchpad do: 0 nothing, 1 the map, 2 the map and
+    /// D-pad swipes, 3 the swipes alone.
+    Touchpad,
+    /// Whether the map goes along with a finger on the touchpad, rather than
+    /// the view: off unless chosen.
+    TouchInvert,
+    /// Whether the speed limiter keeps to the road's signs, a little faster than
+    /// the traffic, rather than to the route's speed and more with R2. On unless
+    /// turned off.
+    LimiterSigns,
+    /// The speed limiter's speed, of the road's: 1 unless chosen.
+    LimiterSpeed,
+    /// Whether the speed limiter brakes; the PS5's only takes the gas away.
+    /// Off unless chosen.
+    LimiterBrakes,
+    /// How much more the pad's sides are told apart than the title does: 0 not,
+    /// else the power the quieter one's share of the louder is raised to.
+    StrongerSide,
+    /// How far the touchpad moves the map and how short a swipe may be: 1 unless
+    /// chosen.
+    TouchSpeed,
 }
 
 /// One of the title's screen effects the layer can leave out ([`Target::ScreenEffect`]).
@@ -278,6 +340,8 @@ pub enum Page {
     Picture,
     /// Fields the title reads whose effect on this host is not known.
     Untested,
+    /// The DualSense's options.
+    Controller,
 }
 
 /// One value offered: its text in the file and the menu, and the number
@@ -931,6 +995,177 @@ pub const SETTINGS: &[Setting] = &[
         when: When::Now,
         env: None,
     },
+    Setting {
+        key: "menu_style",
+        page: Page::Picture,
+        label: "Menu style",
+        about: "The look of this menu: new, as GTA VI's own settings are laid out, or the classic text panel.",
+        target: Target::MenuStyle,
+        choices: &[c("classic", 0.0), c("new", 1.0)],
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "menu_transparency",
+        page: Page::Picture,
+        label: "Menu transparency",
+        about: "How much of the game shows through the new menu's background. Its text stays solid.",
+        target: Target::MenuTransparency,
+        choices: &[
+            c("0%", 0.0), c("10%", 0.1), c("20%", 0.2), c("30%", 0.3), c("40%", 0.4), c("50%", 0.5), c("60%", 0.6),
+        ],
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "menu_text",
+        page: Page::Picture,
+        label: "Menu text size",
+        about: "The size of the new menu's text.",
+        target: Target::MenuText,
+        choices: &[c("small", 1.0), c("medium", 1.12), c("large", 1.25), c("extra large", 1.4)],
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "controller_speed_limiter",
+        page: Page::Controller,
+        label: "Adaptive Speed Limiter",
+        about: "DualSense: holding R2 at its resistance point keeps a car at the road's speed.",
+        target: Target::Controller(ControllerOption::SpeedLimiter),
+        choices: SWITCH,
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "controller_limiter_speed",
+        page: Page::Controller,
+        label: "Limiter Speed",
+        about: "How fast the limiter goes: 100% is its own speed.",
+        target: Target::Controller(ControllerOption::LimiterSpeed),
+        choices: &[
+            c("80%", 0.8), c("85%", 0.85), c("90%", 0.9), c("95%", 0.95), c("100%", 1.0), c("105%", 1.05),
+            c("110%", 1.1), c("115%", 1.15), c("120%", 1.2), c("125%", 1.25), c("130%", 1.3),
+        ],
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "controller_limiter_signs",
+        page: Page::Controller,
+        label: "Limiter Follows Signs",
+        about: "On: it keeps to the speed limit signs, close to the traffic. Off: it goes faster the more you press R2.",
+        target: Target::Controller(ControllerOption::LimiterSigns),
+        choices: SWITCH,
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "controller_limiter_brakes",
+        page: Page::Controller,
+        label: "Limiter Brakes",
+        about: "Not on PS5. On: the limiter brakes down to a lower limit. Off: the car rolls down to it.",
+        target: Target::Controller(ControllerOption::LimiterBrakes),
+        choices: SWITCH,
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "controller_light_bar",
+        page: Page::Controller,
+        label: "Light Bar Effect",
+        about: "DualSense: the light bar flashes when the police chase you; otherwise it is off.",
+        target: Target::Controller(ControllerOption::LightBar),
+        choices: SWITCH,
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "controller_speaker",
+        page: Page::Controller,
+        label: "Controller Speaker",
+        about: "DualSense: phone, calls, GPS and cop radio on its speaker. Not with headphones in it.",
+        target: Target::Controller(ControllerOption::Speaker),
+        choices: SWITCH,
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "controller_cop_scanner",
+        page: Page::Controller,
+        label: "Controller Cop Scanner",
+        about: "DualSense: the cop scanner plays on the controller. Needs Controller Speaker on.",
+        target: Target::Controller(ControllerOption::CopScanner),
+        choices: SWITCH,
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "controller_connection",
+        page: Page::Controller,
+        label: "Controller Connection",
+        about: "Auto uses the cable while it is in. Bluetooth stays wireless and only charges from it. Default: dualsense-link.txt, else auto.",
+        target: Target::Controller(ControllerOption::Connection),
+        choices: &[c("auto", 0.0), c("bluetooth", 1.0), c("usb", 2.0)],
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "controller_bluetooth_haptics",
+        page: Page::Controller,
+        label: "Bluetooth Haptics Strength",
+        about: "How strong the haptics feel over Bluetooth, 1 to 10. Default: dualsense-bt-haptics.txt, else 4.",
+        target: Target::Controller(ControllerOption::BluetoothHaptics),
+        choices: &[
+            c("1", 0.5), c("2", 1.0), c("3", 1.5), c("4", 2.0), c("5", 2.5), c("6", 3.0), c("7", 3.5),
+            c("8", 4.0), c("9", 4.5), c("10", 5.0),
+        ],
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "controller_stronger_side",
+        page: Page::Controller,
+        label: "Stronger Side",
+        about: "Not on PS5. A crash or a scrape is felt more in the grip on the side the car was hit.",
+        target: Target::Controller(ControllerOption::StrongerSide),
+        choices: &[c("off", 0.0), c("low", 1.0), c("medium", 2.5), c("high", 5.0)],
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "controller_touchpad",
+        page: Page::Controller,
+        label: "Touchpad",
+        about: "Not on PS5. One finger moves around the map, two zoom it. Swipes are D-pad presses outside the map.",
+        target: Target::Controller(ControllerOption::Touchpad),
+        choices: &[c("off", 0.0), c("map", 1.0), c("swipes", 3.0), c("map and swipes", 2.0)],
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "controller_touchpad_sensitivity",
+        page: Page::Controller,
+        label: "Touchpad Sensitivity",
+        about: "How fast the touchpad moves and zooms the map, 1 to 10. Higher also takes shorter swipes.",
+        target: Target::Controller(ControllerOption::TouchSpeed),
+        choices: &[
+            c("1", 0.3), c("2", 0.45), c("3", 0.6), c("4", 0.8), c("5", 1.0), c("6", 1.25), c("7", 1.5),
+            c("8", 1.9), c("9", 2.4), c("10", 3.0),
+        ],
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "controller_touchpad_invert",
+        page: Page::Controller,
+        label: "Invert Touchpad Map",
+        about: "Off: you move across the map the way your finger goes. On: your finger pulls the map along.",
+        target: Target::Controller(ControllerOption::TouchInvert),
+        choices: SWITCH,
+        when: When::Now,
+        env: None,
+    },
     untested("desired_fps", "Desired frame rate", "A frame rate the title keeps beside the cap; no reader of it was found.", 0x49c, Kind::U32, &[c("30", 30.0), c("40", 40.0), c("60", 60.0)], When::Now),
     untested("directional_shadow_quality", "Sun shadow quality", "Quality of the sun's shadows.", 0x4a0, Kind::I32, QUALITY, When::Reset),
     untested("global_illumination_quality", "Global illumination quality", "Quality of the global illumination.", 0x4a8, Kind::I32, QUALITY, When::Reset),
@@ -1114,6 +1349,26 @@ mod tests {
         assert_eq!(def.target.layer_default(), Some("launcher"));
         assert!(!def.target.in_block() && !def.at_launch() && !def.ini_only());
         assert!(def.label.len() < 32 && lines(def.about, 74) <= 2);
+    }
+
+    #[test]
+    fn controller_options_are_live_on_their_own_page() {
+        let defs: Vec<_> = SETTINGS.iter().filter(|s| matches!(s.target, Target::Controller(_))).collect();
+        assert_eq!(defs.len(), 13);
+        assert_eq!(defs.iter().filter(|s| s.choices == SWITCH).count(), 7);
+        for def in SETTINGS.iter().filter(|s| s.page == Page::Controller) {
+            assert!(matches!(def.target, Target::Controller(_)));
+        }
+        let haptics = defs.iter().find(|s| s.target == Target::Controller(ControllerOption::BluetoothHaptics)).unwrap();
+        for (level, choice) in (1..).zip(haptics.choices) {
+            assert_eq!((choice.text, choice.value), (level.to_string().as_str(), f64::from(level) / 2.0));
+        }
+        assert_eq!(haptics.choices.len(), 10);
+        for def in defs {
+            assert_eq!((def.page, def.when, def.env), (Page::Controller, When::Now, None));
+            assert!(def.target.layer_default().is_some() && !def.target.in_block() && !def.at_launch());
+            assert!(def.label.len() < 32 && lines(def.about, 74) <= 2, "{}", def.about);
+        }
     }
 
     #[test]

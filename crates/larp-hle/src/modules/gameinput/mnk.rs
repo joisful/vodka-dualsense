@@ -2874,6 +2874,9 @@ pub(crate) fn window_message(hwnd: *mut std::ffi::c_void, message: u32, wparam: 
         }
         PAD_CURSOR_HIDDEN.store(false, Relaxed);
     }
+    if message == wm::WM_MOUSEWHEEL && MENU_OPEN.load(Relaxed) {
+        crate::settings::menu_wheel(i32::from((wparam >> 16) as u16 as i16));
+    }
     if !enabled() {
         return None;
     }

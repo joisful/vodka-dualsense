@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+- Add the PS5's Adaptive Speed Limiter: a car keeps to the road's speed while R2 rests at its resistance point. It keeps to the speed limit signs (**Limiter Follows Signs**) and can brake (**Limiter Brakes**, off by default).
+- Add a new look for the F10 menu, laid out as GTA VI's own settings (**Menu style** switches to the classic panel), in the typefaces the game itself has loaded (until then in Barlow Condensed and Albert Sans, SIL OFL 1.1), with sliders, PlayStation, Xbox or keyboard buttons, a button to hold that restores a whole tab, the mouse (clicks, slider drags and the wheel), its background's transparency and text size. From LarpCity v1.3.1.
+- Add a DualSense page to F10: Adaptive Speed Limiter, Light Bar Effect, Controller Speaker, Controller Cop Scanner, connection, Bluetooth haptics strength and touchpad.
+- Set a destination or marker on the map where the cursor is: it went where an earlier one had been set, as the map's GPU readback was used before it was written.
+- Show the controller's battery in the F10 menu.
+- Add **Stronger Side** to F10 → DualSense, off by default: haptics on one side stand out more in that grip, and a crash is felt on the side the car was hit.
+- Drag and zoom the map with one and two fingers on a PlayStation controller's touchpad. **Touchpad Sensitivity** sets how fast. This and the touchpad's swipes are now off by default (**F10 → DualSense → Touchpad**), as on the PS5.
+- Match the PS5's light bar (off until the police chase you, first player LED only) and Create button (nothing in the game).
+- Turn the controller's speaker off while headphones are plugged into the controller.
+- Turn loud sounds on the controller's speaker down instead of cutting their peaks off, and start a sound there without gaps while another plays.
+- Keep the game's sound on its output when a PlayStation controller is plugged in and Windows makes it the default playback device.
+- End a DualSense's Bluetooth connection when the cable takes over while playing: it went on waiting for its haptics and speaker over Bluetooth.
+- Strengthen the DualSense's haptics over Bluetooth, adjustable in `dualsense-bt-haptics.txt`.
+- Play the DualSense's haptics and controller speaker over Bluetooth, without a driver, at a level that suits the adapter and the link. `LARP_DS_LINK` or `dualsense-link.txt` chooses `auto`, `bluetooth` or `usb`.
+- Move the police radio, the other end of phone calls and voicemails to a DualSense's speaker.
+- Play phone sounds, calls and the police radio on a USB DualSense's speaker instead of the normal output (`LARP_DS_SPEAKER=both` plays them on both). They stay on the normal output while the speaker is not on. This keeps working when the in-game vibration setting is zero. `LARP_DS_SPEAKER=0` disables it.
+- Replace the DualSense trigger, haptics and rumble code with the PS5-matched versions: the PS5's haptic gain, 1.5 kHz band limit and engine settings, its motor levels for every rumble source, and its trigger effects only. `LARP_HAPTICS_GAIN_DB` now adds to the PS5's gain and defaults to 0.
+- Keep USB haptics on while the rumble motors run.
+- Use USB when a PlayStation pad is connected over both USB and Bluetooth.
+
+The controller speaker, haptics and trigger changes are ported from [Chris346logo/dualsense-ps5-parity](https://github.com/Chris346logo/dualsense-ps5-parity) 1.3.
+
 ## 0.7.6 - Driving texture streaming & freeze fix, promoted-cache hardening, SMT/hybrid audio hardening, Auto Perf Alerts & stability fixes
 
 **Upgrading from v0.7.2, v0.7.3, v0.7.4, or v0.7.5?** Keep your existing shader cache. v0.7.6 preserves **100% of existing CPU VSH5 shader translations and cached PSO blobs** with **zero full shader rebuild**.

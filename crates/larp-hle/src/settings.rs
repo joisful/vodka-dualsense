@@ -36,9 +36,11 @@ use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
 use larp_game::hooks::SettingsManager;
 use larp_game::settings::{BLOCK_SIZE, Kind, SETTINGS, ScreenEffect, Setting, Target, When, size, size_of};
 
+pub(crate) use menu::look::from_pad;
+pub(crate) use menu::mouse::wheel as menu_wheel;
 pub(crate) use menu::{BACK_PADS, BackPads, PAD_BACK, SCRIPT_BACK, input_with_pad_ids};
 pub use menu::{
-    BACK, CONFIRM, DOWN, FIRST_PERSON, LEFT, NEXT_PAGE, PREV_PAGE, RIGHT, TOGGLE, UP, input,
+    BACK, CONFIRM, DOWN, FIRST_PERSON, LEFT, NEXT_PAGE, PREV_PAGE, RESET, RESET_ALL, RIGHT, TOGGLE, UP, input,
     input_with_keys,
 };
 
@@ -296,7 +298,11 @@ fn env(s: &Setting) -> Option<(String, f64)> {
         | Target::NeuralRendering
         | Target::NeuralRenderingScale
         | Target::RainFix
-        | Target::PerfAlerts => None,
+        | Target::PerfAlerts
+        | Target::Controller(_)
+        | Target::MenuStyle
+        | Target::MenuTransparency
+        | Target::MenuText => None,
         Target::DrawScale => parse_scale_env(&text, 0.20, 1.50),
         Target::CrowdDensity | Target::TrafficDensity => parse_scale_env(&text, 0.0, 1.50),
         Target::PanelScale => parse_panel_scale_env(&text),
@@ -364,11 +370,14 @@ fn ours(target: Target, value: Option<f64>) {
         Target::CrowdDensity => crate::population::set_crowd(value.map(|v| v as f32)),
         Target::TrafficDensity => crate::population::set_traffic(value.map(|v| v as f32)),
         Target::RainFix => RAIN_FIX.store(value.map_or(0, |v| if v == 0.0 { 1 } else { 2 }), Ordering::Relaxed),
+        Target::Controller(option) => crate::modules::gameinput::options::set(option, value.map(|v| v as f32)),
         Target::PanelScale => larp_gpu::overlay::ask_panel_scale((value.unwrap_or(1.0) * 100.0).round() as u32),
         Target::PerfAlerts => {
             use larp_gpu::overlay::advisor;
             advisor::set_mode(advisor::Mode::from_setting(value));
         }
+        // Read from the options as the menu is drawn.
+        Target::MenuStyle | Target::MenuTransparency | Target::MenuText => {}
         Target::Field { .. } | Target::OutputSize { .. } | Target::DrawScale => {}
     }
 }
@@ -410,6 +419,10 @@ fn ours_status(def: &Setting) -> String {
         | Target::ScreenEffect(_)
         | Target::DrawScale
         | Target::PanelScale
+        | Target::Controller(_)
+        | Target::MenuStyle
+        | Target::MenuTransparency
+        | Target::MenuText
         | Target::Field { .. }
         | Target::OutputSize { .. } => String::new(),
     }
@@ -828,7 +841,11 @@ unsafe fn get(block: *const u8, target: Target) -> Option<f64> {
             | Target::TrafficDensity
             | Target::PanelScale
             | Target::RainFix
-            | Target::PerfAlerts => None,
+            | Target::PerfAlerts
+            | Target::Controller(_)
+            | Target::MenuStyle
+            | Target::MenuTransparency
+            | Target::MenuText => None,
         }
     }
 }
@@ -872,7 +889,11 @@ unsafe fn put(block: *mut u8, target: Target, v: f64) {
             | Target::TrafficDensity
             | Target::PanelScale
             | Target::RainFix
-            | Target::PerfAlerts => {}
+            | Target::PerfAlerts
+            | Target::Controller(_)
+            | Target::MenuStyle
+            | Target::MenuTransparency
+            | Target::MenuText => {}
         }
     }
 }
@@ -1751,7 +1772,7 @@ mod tests {
         }
 
         let path = std::env::temp_dir().join(format!("larp-perf-alerts-{}.ini", std::process::id()));
-        let text = "[picture]\nperf_alerts = always\n; keep\n";
+        let text = "[picture]\nmenu_style = classic\nperf_alerts = always\n; keep\n";
         fs::write(&path, text).unwrap();
         load(path.clone());
         assert_eq!(advisor::mode(), Mode::Always);
@@ -1808,7 +1829,7 @@ mod tests {
         };
 
         let path = std::env::temp_dir().join(format!("larp-panel-{}.ini", std::process::id()));
-        let text = "[picture]\nfirst_person_fov = 91\npanel_scale = 75%\n";
+        let text = "[picture]\nmenu_style = classic\nfirst_person_fov = 91\npanel_scale = 75%\n";
         fs::write(&path, text).unwrap();
         load(path.clone());
         let press = |action| {
