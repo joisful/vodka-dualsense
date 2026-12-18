@@ -2,7 +2,7 @@
 
 Unofficial VODKA build for Windows with PS5 style DualSense support. Not made or supported by the VODKA team, so please don't report problems with this build to them.
 
-**[Download the latest version](https://github.com/joisful/vodka-dualsense/releases/latest)** and follow the install steps on that page. You need VODKA 0.7.7 already installed and your own copy of the game. No game files are included.
+**[Download the latest version](https://github.com/joisful/vodka-dualsense/releases/latest)**, put the 2 programs in an empty folder, open the launcher and click **Get the files**. You need your own copy of the game. No game files are included.
 
 The source for each version from v1.1 on is in the source zip on its release page. The code in this repo is from the older 0.7.6 build.
 
